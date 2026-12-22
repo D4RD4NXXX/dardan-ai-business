@@ -2,21 +2,21 @@
 import { useState, useEffect } from "react";
 
 export default function Home() {
+  const [sector, setSector] = useState("Diş Kliniği");
   const [tab, setTab] = useState("chat");
   const [authed, setAuthed] = useState(false);
   const [passInput, setPassInput] = useState("");
   const [savedPass, setSavedPass] = useState("1234");
-  const [bizName, setBizName] = useState("Adana Özel Diş Polikliniği");
-  const [messages, setMessages] = useState([{ role: "bot", text: "Merhaba, hoş geldiniz! Ben Dardan AI asistanınız. Randevu almak veya bilgi edinmek için nasıl yardımcı olabilirim?" }]);
+  const [messages, setMessages] = useState([
+    { from: "ai", text: "Merhaba, Dardan AI Asistan sistemine hoş geldiniz. Randevu veya bilgi için nasıl yardımcı olabilirim?" },
+  ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [appointments, setAppointments] = useState<any[]>([]);
 
   useEffect(() => {
     const p = localStorage.getItem("dardan_pass");
-    const b = localStorage.getItem("dardan_biz");
     if (p) setSavedPass(p);
-    if (b) setBizName(b);
     loadAppointments();
   }, []);
 
@@ -28,24 +28,24 @@ export default function Home() {
     } catch {}
   }
 
-  async function sendMessage(e: React.FormEvent) {
+  async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!input.trim() || loading) return;
-    const userMsg = input.trim();
+    const text = input.trim();
     setInput("");
-    setMessages((prev) => [...prev, { role: "user", text: userMsg }]);
+    setMessages((prev) => [...prev, { from: "user", text }]);
     setLoading(true);
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: userMsg, businessName: bizName }),
+        body: JSON.stringify({ message: text, sector }),
       });
       const data = await res.json();
-      setMessages((prev) => [...prev, { role: "bot", text: data.reply || "Randevu talebiniz alındı." }]);
+      setMessages((prev) => [...prev, { from: "ai", text: data.reply || "Randevu talebiniz alındı." }]);
       loadAppointments();
     } catch {
-      setMessages((prev) => [...prev, { role: "bot", text: "Bağlantı hatası oluştu, tekrar deneyin." }]);
+      setMessages((prev) => [...prev, { from: "ai", text: "Bağlantı hatası oluştu, tekrar deneyin." }]);
     }
     setLoading(false);
   }
@@ -56,71 +56,70 @@ export default function Home() {
     else { alert("Hatalı şifre!"); }
   }
 
-  function saveSettings(e: React.FormEvent) {
-    e.preventDefault();
-    localStorage.setItem("dardan_pass", savedPass);
-    localStorage.setItem("dardan_biz", bizName);
-    alert("Ayarlar kaydedildi!");
-  }
-
   return (
-    <div style={{ minHeight: "100vh", background: "radial-gradient(circle at top, #3b0764 0%, #140826 50%, #07030f 100%)", color: "#f5f3ff", padding: "24px 16px" }}>
-      <div style={{ maxWidth: 820, margin: "0 auto" }}>
-        <div style={{ background: "rgba(30, 16, 53, 0.85)", border: "1px solid rgba(168, 85, 247, 0.35)", borderRadius: 20, padding: 24, marginBottom: 20, boxShadow: "0 10px 40px rgba(126, 34, 206, 0.25)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-            <div>
-              <span style={{ background: "rgba(168, 85, 247, 0.2)", color: "#d8b4fe", padding: "4px 12px", borderRadius: 999, fontSize: 12, fontWeight: 600 }}>✨ Dardan AI Asistan • 7/24 Aktif</span>
-              <h1 style={{ fontSize: 26, fontWeight: 800, marginTop: 8, color: "#fff" }}>{bizName}</h1>
-            </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button onClick={() => setTab("chat")} style={{ padding: "10px 16px", borderRadius: 12, border: "none", cursor: "pointer", fontWeight: 600, background: tab === "chat" ? "linear-gradient(135deg, #9333ea, #6b21a8)" : "rgba(255,255,255,0.08)", color: "#fff" }}>💬 Müşteri Asistanı</button>
-              <button onClick={() => setTab("admin")} style={{ padding: "10px 16px", borderRadius: 12, border: "none", cursor: "pointer", fontWeight: 600, background: tab === "admin" ? "linear-gradient(135deg, #9333ea, #6b21a8)" : "rgba(255,255,255,0.08)", color: "#fff" }}>🔒 İşletme Paneli</button>
-              {authed && <button onClick={() => setTab("settings")} style={{ padding: "10px 16px", borderRadius: 12, border: "none", cursor: "pointer", fontWeight: 600, background: tab === "settings" ? "linear-gradient(135deg, #9333ea, #6b21a8)" : "rgba(255,255,255,0.08)", color: "#fff" }}>⚙️ Ayarlar</button>}
-            </div>
+    <div style={{ minHeight: "100vh", background: "radial-gradient(circle at top center, #1e1b4b 0%, #0b1120 45%, #060913 100%)", color: "#f8fafc", padding: "28px 16px", fontFamily: "system-ui, -apple-system, sans-serif" }}>
+      <div style={{ maxWidth: 880, margin: "0 auto" }}>
+        {/* Üst Çubuk */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>
+          <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.5px" }}>
+            <span style={{ color: "#ffffff" }}>Dardan AI </span>
+            <span style={{ color: "#818cf8" }}>Business</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <select value={sector} onChange={(e) => setSector(e.target.value)} style={{ background: "#1e293b", color: "#f8fafc", border: "1px solid #334155", borderRadius: 10, padding: "8px 14px", fontSize: 14, fontWeight: 600, cursor: "pointer", outline: "none" }}>
+              <option value="Diş Kliniği">Diş Kliniği</option>
+              <option value="Güzellik Merkezi">Güzellik Merkezi</option>
+              <option value="Kuaför & Berber">Kuaför & Berber</option>
+              <option value="Oto Servis">Oto Servis</option>
+              <option value="Restoran & Kafe">Restoran & Kafe</option>
+            </select>
+            <button onClick={() => setTab(tab === "chat" ? "admin" : "chat")} style={{ background: "rgba(99, 102, 241, 0.18)", color: "#a5b4fc", border: "1px solid rgba(99, 102, 241, 0.35)", borderRadius: 10, padding: "8px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+              {tab === "chat" ? "🔒 İşletme Paneli" : "💬 Asistana Dön"}
+            </button>
           </div>
         </div>
-        {tab === "chat" && (
-          <div style={{ background: "rgba(24, 12, 46, 0.9)", border: "1px solid rgba(168, 85, 247, 0.3)", borderRadius: 20, padding: 20 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12, maxHeight: 380, overflowY: "auto", marginBottom: 16 }}>
-              {messages.map((m, i) => (
-                <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "80%", padding: "12px 16px", borderRadius: 16, background: m.role === "user" ? "linear-gradient(135deg, #9333ea, #7e22ce)" : "rgba(255,255,255,0.07)", color: "#fff" }}>{m.text}</div>
-              ))}
-              {loading && <div style={{ color: "#c084fc" }}>Asistan yazıyor...</div>}
+
+        {/* Ana Cam Kart */}
+        {tab === "chat" ? (
+          <div style={{ background: "rgba(15, 23, 42, 0.78)", border: "1px solid rgba(99, 102, 241, 0.25)", borderRadius: 18, padding: 24, boxShadow: "0 20px 50px rgba(0, 0, 0, 0.55)", backdropFilter: "blur(12px)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 20, fontSize: 13, fontWeight: 600, color: "#34d399" }}>
+              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#34d399", display: "inline-block" }}></span>
+              <span>Canlı Asistan ({sector}) • Dardan AI Cloud 7/24</span>
             </div>
-            <form onSubmit={sendMessage} style={{ display: "flex", gap: 10 }}>
-              <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Merhaba, randevu almak istiyorum..." style={{ flex: 1, padding: "14px 16px", borderRadius: 14, border: "1px solid rgba(168, 85, 247, 0.4)", background: "rgba(9, 5, 20, 0.8)", color: "#fff", outline: "none" }} />
-              <button type="submit" style={{ padding: "14px 24px", borderRadius: 14, border: "none", background: "linear-gradient(135deg, #a855f7, #7e22ce)", color: "#fff", fontWeight: 700, cursor: "pointer" }}>Gönder</button>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 14, minHeight: 340, maxHeight: 420, overflowY: "auto", marginBottom: 20, paddingRight: 4 }}>
+              {messages.map((m, i) => (
+                <div key={i} style={{ alignSelf: m.from === "user" ? "flex-end" : "flex-start", maxWidth: "78%", padding: "14px 18px", borderRadius: 16, background: m.from === "user" ? "#2563eb" : "rgba(30, 41, 59, 0.9)", border: m.from === "ai" ? "1px solid rgba(148, 163, 184, 0.15)" : "none", color: "#f8fafc", fontSize: 14.5, lineHeight: 1.55, boxShadow: "0 4px 14px rgba(0,0,0,0.2)" }}>
+                  {m.text}
+                </div>
+              ))}
+              {loading && <div style={{ color: "#818cf8", fontSize: 13.5 }}>Asistan yanıt hazırlıyor...</div>}
+            </div>
+
+            <form onSubmit={send} style={{ display: "flex", gap: 10 }}>
+              <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Mesajınızı yazın..." style={{ flex: 1, background: "rgba(15, 23, 42, 0.95)", border: "1px solid rgba(99, 102, 241, 0.35)", borderRadius: 12, padding: "14px 16px", color: "#fff", fontSize: 14.5, outline: "none" }} />
+              <button type="submit" style={{ background: "#4f46e5", color: "#fff", border: "none", borderRadius: 12, padding: "14px 24px", fontSize: 14.5, fontWeight: 700, cursor: "pointer" }}>Gönder</button>
             </form>
           </div>
-        )}
-        {tab === "admin" && !authed && (
-          <form onSubmit={handleLogin} style={{ background: "rgba(24, 12, 46, 0.9)", border: "1px solid rgba(168, 85, 247, 0.3)", borderRadius: 20, padding: 28, maxWidth: 420, margin: "0 auto" }}>
-            <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 16 }}>🔒 İşletme Girişi</h2>
-            <input type="password" value={passInput} onChange={(e) => setPassInput(e.target.value)} placeholder="Yönetici Şifresi" style={{ width: "100%", padding: "12px 14px", borderRadius: 12, border: "1px solid rgba(168, 85, 247, 0.4)", background: "rgba(9, 5, 20, 0.8)", color: "#fff", marginBottom: 14 }} />
-            <button type="submit" style={{ width: "100%", padding: "12px", borderRadius: 12, border: "none", background: "linear-gradient(135deg, #a855f7, #7e22ce)", color: "#fff", fontWeight: 700, cursor: "pointer" }}>Giriş Yap</button>
+        ) : !authed ? (
+          <form onSubmit={handleLogin} style={{ background: "rgba(15, 23, 42, 0.85)", border: "1px solid rgba(99, 102, 241, 0.25)", borderRadius: 18, padding: 28, maxWidth: 400, margin: "40px auto" }}>
+            <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 14 }}>🔒 İşletme Girişi</h2>
+            <input type="password" value={passInput} onChange={(e) => setPassInput(e.target.value)} placeholder="Şifre (Varsayılan: 1234)" style={{ width: "100%", background: "#0f172a", border: "1px solid #334155", borderRadius: 10, padding: "12px", color: "#fff", marginBottom: 14 }} />
+            <button type="submit" style={{ width: "100%", background: "#4f46e5", color: "#fff", border: "none", borderRadius: 10, padding: "12px", fontWeight: 700, cursor: "pointer" }}>Giriş Yap</button>
           </form>
-        )}
-        {tab === "admin" && authed && (
-          <div style={{ background: "rgba(24, 12, 46, 0.9)", border: "1px solid rgba(168, 85, 247, 0.3)", borderRadius: 20, padding: 24 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
-              <h2 style={{ fontSize: 20, fontWeight: 700 }}>📅 Canlı Randevu & Onay Kuyruğu</h2>
-              <button onClick={loadAppointments} style={{ padding: "8px 14px", borderRadius: 10, border: "1px solid rgba(168,85,247,0.4)", background: "rgba(168,85,247,0.15)", color: "#e9d5ff", cursor: "pointer" }}>Yenile</button>
+        ) : (
+          <div style={{ background: "rgba(15, 23, 42, 0.85)", border: "1px solid rgba(99, 102, 241, 0.25)", borderRadius: 18, padding: 24 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h2 style={{ fontSize: 18, fontWeight: 700 }}>📅 Gelen Randevular ({sector})</h2>
+              <button onClick={loadAppointments} style={{ background: "#1e293b", color: "#a5b4fc", border: "1px solid #334155", borderRadius: 8, padding: "6px 12px", cursor: "pointer" }}>Yenile</button>
             </div>
-            {appointments.length === 0 ? <p style={{ color: "#c4b5fd" }}>Henüz aktif randevu yok.</p> : appointments.map((a) => (
-              <div key={a.id} style={{ padding: 14, borderRadius: 14, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(168,85,247,0.25)", marginBottom: 10 }}>
+            {appointments.length === 0 ? <p style={{ color: "#94a3b8" }}>Henüz kayıtlı randevu yok.</p> : appointments.map((a) => (
+              <div key={a.id} style={{ padding: 14, borderRadius: 12, background: "rgba(30, 41, 59, 0.7)", border: "1px solid #334155", marginBottom: 10 }}>
                 <div style={{ fontWeight: 700 }}>{a.customer_name || "Müşteri"} — {a.service || "Randevu"}</div>
-                <div style={{ fontSize: 13, color: "#c4b5fd" }}>{a.appointment_at} • Durum: {a.status}</div>
+                <div style={{ fontSize: 13, color: "#94a3b8" }}>{a.appointment_at} • Durum: {a.status}</div>
               </div>
             ))}
           </div>
-        )}
-        {tab === "settings" && authed && (
-          <form onSubmit={saveSettings} style={{ background: "rgba(24, 12, 46, 0.9)", border: "1px solid rgba(168, 85, 247, 0.3)", borderRadius: 20, padding: 24 }}>
-            <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 16 }}>⚙️ İşletme & Şifre Ayarları</h2>
-            <input value={bizName} onChange={(e) => setBizName(e.target.value)} style={{ width: "100%", padding: "12px", borderRadius: 12, border: "1px solid rgba(168,85,247,0.4)", background: "rgba(9,5,20,0.8)", color: "#fff", marginBottom: 14 }} />
-            <input value={savedPass} onChange={(e) => setSavedPass(e.target.value)} style={{ width: "100%", padding: "12px", borderRadius: 12, border: "1px solid rgba(168,85,247,0.4)", background: "rgba(9,5,20,0.8)", color: "#fff", marginBottom: 16 }} />
-            <button type="submit" style={{ padding: "12px 24px", borderRadius: 12, border: "none", background: "linear-gradient(135deg, #a855f7, #7e22ce)", color: "#fff", fontWeight: 700, cursor: "pointer" }}>Kaydet</button>
-          </form>
         )}
       </div>
     </div>
