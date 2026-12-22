@@ -1,1 +1,13 @@
 @import "tailwindcss";
+
+:root {
+  --background: #090612;
+  --foreground: #f3e8ff;
+}
+
+body {
+  background: radial-gradient(circle at top left, #2e1065 0%, #130924 45%, #07040e 100%);
+  color: #f3e8ff;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, sans-serif;
+}
